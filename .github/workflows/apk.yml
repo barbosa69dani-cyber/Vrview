@@ -1,0 +1,29 @@
+name: Gerar APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar projeto
+        run: |
+          if [ -f VrMaos.zip ]; then unzip -oq VrMaos.zip; fi
+          if [ -f VrMaos/build.gradle ]; then echo "DIR=VrMaos" >> $GITHUB_ENV; else echo "DIR=." >> $GITHUB_ENV; fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Baixar detector de mãos
+        working-directory: ${{ env.DIR }}
+        run: curl -fL --create-dirs -o src/main/assets/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
+      - name: Compilar
+        working-directory: ${{ env.DIR }}
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VrMaos-APK
+          path: ${{ env.DIR }}/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
